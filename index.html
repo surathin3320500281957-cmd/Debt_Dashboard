@@ -95,6 +95,7 @@ body{font-family:var(--font);font-size:15px;background:#eef2f7;color:var(--g800)
 .rk-row.clk{cursor:pointer}.rk-row.sel .rk-nm{outline:3px solid #1f1b2d}
 .rk-sub{grid-column:2/4;display:flex;flex-wrap:wrap;gap:6px;margin-top:-4px}
 .rk-s{font-size:13px;font-weight:600;color:#fff;background:var(--c);border-radius:999px;padding:2px 10px}
+.trc.tru{border-style:dashed}
 .czn{font-size:13px;color:#475569;margin:2px 0 8px;line-height:1.7}.czn .up{color:#dc2626;font-weight:700}.czn .dn{color:#16a34a;font-weight:700}.czw{display:flex;flex-wrap:wrap;gap:10px}.czg{border-radius:14px;padding:8px 10px;border:2px solid;flex:1 1 280px}.czg.up{border-color:#fecaca;background:#fff5f5}.czg.dn{border-color:#bbf7d0;background:#f0fdf4}.czg.eq{border-color:#e2e8f0;background:#f8fafc;flex:0 1 330px}.czg .trc{white-space:nowrap}.czgh{font-size:13px;font-weight:700;margin-bottom:6px}.czg.up .czgh{color:#b91c1c}.czg.dn .czgh{color:#15803d}.czg.eq .czgh{color:#475569}.czgb{display:flex;flex-wrap:wrap;gap:6px}.czs{font-size:1.05em}.rkn{font-size:12.5px;line-height:1.6;border-radius:10px;padding:6px 10px;margin:0 0 8px}.rkn.up{background:#fff1f2;color:#9f1239;border-left:4px solid #ef4444}.rkn.dn{background:#f0fdf4;color:#166534;border-left:4px solid #22c55e}
 .pl.cN{background:#fecdd3;color:#881337}.pl.cU{background:#ffe4e6;color:#b91c1c}.pl.cE{background:#e2e8f0;color:#334155}.pl.cD{background:#dcfce7;color:#166534}.pl.cX{background:#bbf7d0;color:#14532d}
 .chg{margin-top:-4px}
@@ -353,8 +354,9 @@ function czOf(r,m){if(r[D.ch]==='N')return 'N';if(r[D.ch]==='X')return 'X';const
 function czAmt(r,m){return m==='kc'?r[D.kc]-r[D.kp]:r[D.pc]-r[D.pp];}
 function sgn(v){return (v>0?'+':v<0?'−':'')+fmt(Math.abs(v));}
 function initDF(){
-  {const m={};DR.forEach(r=>{if(r[D.ch]==='B'&&r[D.sc]!==r[D.sp]){const k=r[D.sp]+'\u0001'+r[D.sc];m[k]=(m[k]||0)+1;}});
-   TRL=Object.keys(m).sort((a,b)=>m[b]-m[a]||(a<b?-1:1)).map(k=>({sp:k.split('\u0001')[0],sc:k.split('\u0001')[1],n:m[k]}));
+  {const m={},u={};DR.forEach(r=>{if(r[D.ch]!=='B')return;const k=r[D.sp]+'\u0001'+r[D.sc];(r[D.sc]!==r[D.sp]?m:u)[k]=((r[D.sc]!==r[D.sp]?m:u)[k]||0)+1;});
+   const mk=(o,un)=>Object.keys(o).sort((a,b)=>o[b]-o[a]||(a<b?-1:1)).map(k=>({sp:k.split('\u0001')[0],sc:k.split('\u0001')[1],n:o[k],u:un}));
+   TRL=mk(m,false).concat(mk(u,true));
   }
   const fi=(id,arr)=>{const el=document.getElementById(id);if(el)arr.forEach(v=>el.add(new Option(v,v)));};
   fi('f-div',[...new Set(DR.map(r=>r[D.dv]).filter(v=>v&&v!==''))].sort());
@@ -453,7 +455,8 @@ function togSt(i){const s=STL[i];if(s===undefined)return;if(STS.has(s))STS.delet
 function allSt(){STS=new Set(STL);applyF();}
 function clrSt(){STS=new Set();applyF();}
 function togTr(i){if(TRS.has(i))TRS.delete(i);else{TRS.add(i);SCM='';}applyF();}
-function allTr(){TRS=new Set(TRL.map((_,i)=>i));SCM='';applyF();}
+function allTr(){TRS=new Set(TRL.map((t,i)=>t.u?-1:i).filter(i=>i>=0));SCM='';applyF();}
+function allTrU(){TRS=new Set(TRL.map((t,i)=>t.u?i:-1).filter(i=>i>=0));SCM='';applyF();}
 function clrTr(){TRS=new Set();applyF();}
 function expTr(){TRX=!TRX;renderDebt();}
 function togCz(k){if(CZ.has(k))CZ.delete(k);else CZ.add(k);applyF();}
@@ -492,7 +495,7 @@ function bdg(){
   if(CZ.size)chips.push({label:'สาเหตุ: '+(CZ.size===1?CZLAB[[...CZ][0]]:CZ.size+' กลุ่ม'),clear:'cz',cls:'fc-ch'});
   if(STS.size)chips.push({label:'สถานะบริหารหนี้: '+(STS.size===1?cl([...STS][0],30):STS.size+' สถานะ'),clear:'sts',cls:'fc-st'});
   if(SCM)chips.push({label:'เปลี่ยนแปลงสถานะบริหารหนี้: '+(SCM==='chg'?'เปลี่ยนสถานะ':'ไม่เปลี่ยนสถานะ'),clear:'scm',cls:'fc-sc'});
-  if(TRS.size){const t1=TRS.size===1?TRL[[...TRS][0]]:null;chips.push({label:'ย้ายสถานะ: '+(t1?t1.sp+' → '+t1.sc:TRS.size+' คู่'),clear:'trz',cls:'fc-sc'});}
+  if(TRS.size){const t1=TRS.size===1?TRL[[...TRS][0]]:null;chips.push({label:'สถานะ: '+(t1?(t1.u?t1.sp+' (ไม่เปลี่ยน)':t1.sp+' → '+t1.sc):TRS.size+' กลุ่ม'),clear:'trz',cls:'fc-sc'});}
   addSel('f-kpi','ตัวชี้วัด','fc-kpi');
   if(DS.st)chips.push({label:'สถานะ (คลิก): '+cl(DS.st,14),clear:'ds:st',cls:'fc-ds'});
   if(DS.br)chips.push({label:'สาขา (คลิก): '+DS.br,clear:'ds:br',cls:'fc-ds'});
@@ -534,7 +537,7 @@ function renderDebt(){
   const chsEl=document.getElementById('d-chs');
   if(chsEl){
     if(ic){
-      const ssel=SCM||(TRS.size?'chg':'');
+      const ssel=SCM||(TRS.size?([...TRS].every(i=>TRL[i]&&TRL[i].u)?'same':[...TRS].every(i=>TRL[i]&&!TRL[i].u)?'chg':''):'');
       const sg={chg:{n:0,pc:0},same:{n:0,pc:0}};
       DFs.forEach(r=>{if(r[D.ch]!=='B')return;const k=r[D.sc]!==r[D.sp]?'chg':'same';sg[k].n++;sg[k].pc+=r[D.pc];});
       const scard=(k,cls,t)=>`<div class="kc ${cls}${ssel===k?' on':''}" onclick="setSc('${k}')" title="กดเพื่อกรอง / กดอีกครั้งเพื่อล้าง"><div class="kl">${t}</div><div class="kv">${sg[k].n.toLocaleString()}</div><div class="ks">ราย · หนี้ค้างรวม (นี้) ${fmt(sg[k].pc)} บาท</div></div>`;
@@ -548,12 +551,16 @@ function renderDebt(){
     if(ic){
       const cnt=TRL.map(()=>0);
       const idx={};TRL.forEach((t,i)=>{idx[t.sp+'\u0001'+t.sc]=i;});
-      DFs.forEach(r=>{if(r[D.ch]==='B'&&r[D.sc]!==r[D.sp]){const i=idx[r[D.sp]+'\u0001'+r[D.sc]];if(i!==undefined)cnt[i]++;}});
-      const LIM=12;
-      const show=TRL.map((_,i)=>i).filter((i,k)=>TRX||k<LIM||TRS.has(i));
+      DFs.forEach(r=>{if(r[D.ch]==='B'){const i=idx[r[D.sp]+'\u0001'+r[D.sc]];if(i!==undefined)cnt[i]++;}});
+      const LIM=12;const NC=TRL.filter(t=>!t.u).length;
+      const showC=TRL.map((_,i)=>i).filter(i=>!TRL[i].u).filter((i,k)=>TRX||k<LIM||TRS.has(i));
+      const showU=TRL.map((_,i)=>i).filter(i=>TRL[i].u);
       const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
-      trzEl.innerHTML=`<div class="trz-h">ย้ายสถานะบริหารหนี้ (ก่อน → นี้) <small>เลือกได้หลายคู่ · ${TRL.length} คู่</small><button onclick="allTr()">เลือกทั้งหมด</button><button onclick="clrTr()">ล้างที่เลือก${TRS.size?' ('+TRS.size+')':''}</button>${TRL.length>LIM?`<button onclick="expTr()">${TRX?'ย่อ':'ดูทั้งหมด ('+TRL.length+')'}</button>`:''}</div><div class="trz-b">`+
-        show.map(i=>`<button class="trc${TRS.has(i)?' on':TRS.size?' dim':''}${cnt[i]===0&&!TRS.has(i)?' z':''}" style="--c:${TRC[i%TRC.length]}" onclick="togTr(${i})">${TRS.has(i)?'✓ ':''}${esc(TRL[i].sp)} → ${esc(TRL[i].sc)} <b>${cnt[i].toLocaleString()}</b></button>`).join('')+'</div>';
+      const btn=i=>`<button class="trc${TRS.has(i)?' on':TRS.size?' dim':''}${cnt[i]===0&&!TRS.has(i)?' z':''}${TRL[i].u?' tru':''}" style="--c:${TRL[i].u?'#475569':TRC[i%TRC.length]}" onclick="togTr(${i})">${TRS.has(i)?'✓ ':''}${TRL[i].u?'＝ ':''}${esc(TRL[i].sp)}${TRL[i].u?'':' → '+esc(TRL[i].sc)} <b>${cnt[i].toLocaleString()}</b></button>`;
+      const sumU=showU.reduce((s,i)=>s+cnt[i],0),sumC=TRL.reduce((s,t,i)=>s+(t.u?0:cnt[i]),0);
+      trzEl.innerHTML=`<div class="trz-h">สถานะบริหารหนี้ (ก่อน → นี้) <small>เลือกได้หลายกลุ่ม · เปลี่ยน ${NC} คู่ · ไม่เปลี่ยน ${showU.length} สถานะ</small><button onclick="allTr()">เลือกกลุ่มเปลี่ยนสถานะ</button><button onclick="allTrU()">เลือกกลุ่มไม่เปลี่ยน</button><button onclick="clrTr()">ล้างที่เลือก${TRS.size?' ('+TRS.size+')':''}</button>${NC>LIM?`<button onclick="expTr()">${TRX?'ย่อ':'ดูทั้งหมด ('+NC+')'}</button>`:''}</div>`+
+        `<div class="czw"><div class="czg up" style="flex:1 1 100%"><div class="czgh" style="color:#b45309">⇄ เปลี่ยนสถานะ <b>${sumC.toLocaleString()} ราย</b></div><div class="czgb">${showC.map(btn).join('')}</div></div>`+
+        `<div class="czg eq" style="flex:1 1 100%"><div class="czgh">＝ ไม่เปลี่ยนสถานะ (สถานะเดิม = สถานะนี้) <b>${sumU.toLocaleString()} ราย</b></div><div class="czgb">${showU.map(btn).join('')}</div></div></div>`;
       trzEl.style.display='';
     }else{trzEl.style.display='none';trzEl.innerHTML='';}
   }
