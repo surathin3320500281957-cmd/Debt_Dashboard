@@ -95,7 +95,8 @@ body{font-family:var(--font);font-size:15px;background:#eef2f7;color:var(--g800)
 .rk-row.clk{cursor:pointer}.rk-row.sel .rk-nm{outline:3px solid #1f1b2d}
 .rk-sub{grid-column:2/4;display:flex;flex-wrap:wrap;gap:6px;margin-top:-4px}
 .rk-s{font-size:13px;font-weight:600;color:#fff;background:var(--c);border-radius:999px;padding:2px 10px}
-.pl.cN{background:#ffedd5;color:#9a3412}.pl.cU{background:#ffe4e6;color:#9f1239}.pl.cE{background:#dbeafe;color:#1e40af}.pl.cD{background:#dcfce7;color:#166534}.pl.cX{background:#ede9fe;color:#5b21b6}
+.czn{font-size:13px;color:#475569;margin:2px 0 8px;line-height:1.7}.czn .up{color:#dc2626;font-weight:700}.czn .dn{color:#16a34a;font-weight:700}.czw{display:flex;flex-wrap:wrap;gap:10px}.czg{border-radius:14px;padding:8px 10px;border:2px solid;flex:1 1 280px}.czg.up{border-color:#fecaca;background:#fff5f5}.czg.dn{border-color:#bbf7d0;background:#f0fdf4}.czg.eq{border-color:#e2e8f0;background:#f8fafc;flex:0 1 330px}.czg .trc{white-space:nowrap}.czgh{font-size:13px;font-weight:700;margin-bottom:6px}.czg.up .czgh{color:#b91c1c}.czg.dn .czgh{color:#15803d}.czg.eq .czgh{color:#475569}.czgb{display:flex;flex-wrap:wrap;gap:6px}.czs{font-size:1.05em}.rkn{font-size:12.5px;line-height:1.6;border-radius:10px;padding:6px 10px;margin:0 0 8px}.rkn.up{background:#fff1f2;color:#9f1239;border-left:4px solid #ef4444}.rkn.dn{background:#f0fdf4;color:#166534;border-left:4px solid #22c55e}
+.pl.cN{background:#fecdd3;color:#881337}.pl.cU{background:#ffe4e6;color:#b91c1c}.pl.cE{background:#e2e8f0;color:#334155}.pl.cD{background:#dcfce7;color:#166534}.pl.cX{background:#bbf7d0;color:#14532d}
 .chg{margin-top:-4px}
 .chg .kc{cursor:pointer}.chg .kc.on{outline:3px solid #1f1b2d}
 .pl.pn{background:#dcfce7;color:#166534}.pl.px{background:#fee2e2;color:#991b1b}
@@ -234,8 +235,8 @@ td.kps{color:var(--am);font-weight:700}
     <div class="cc"><div class="ct">ช่วงงวดค้าง</div><div class="cs">สัดส่วนงวดค้าง</div><div class="leg" id="rng-leg"></div><div style="position:relative;height:145px"><canvas id="ch-rng"></canvas></div></div>
   </div>
   <div class="g3 rkg">
-    <div class="cc"><div class="ct" id="rk1t">Ranking หนี้รวม รายโครงการ Top15 (บาท)</div><div class="rk" id="ch-rk1"></div></div>
-    <div class="cc"><div class="ct" id="rk2t">Ranking หนี้ตัวชี้วัด รายโครงการ Top15 (บาท)</div><div class="rk" id="ch-rk2"></div></div>
+    <div class="cc"><div class="ct" id="rk1t">Ranking หนี้รวม รายโครงการ Top15 (บาท)</div><div class="rkn up" id="rk1n" style="display:none"></div><div class="rk" id="ch-rk1"></div></div>
+    <div class="cc"><div class="ct" id="rk2t">Ranking หนี้ตัวชี้วัด รายโครงการ Top15 (บาท)</div><div class="rkn dn" id="rk2n" style="display:none"></div><div class="rk" id="ch-rk2"></div></div>
     <div class="cc" id="rkp-card"><div class="ct">Ranking หนี้ตัวชี้วัด รายเลขผัง Top15 (บาท)</div><div class="rk" id="ch-rkp"></div></div>
   </div>
   <div class="tc" id="delta-charts-row" style="display:none;gap:10px;flex-wrap:wrap;margin-bottom:10px">
@@ -304,6 +305,10 @@ function mkNetRanks(){
   const dn=E.filter(e=>e[1].net<0).sort((a,b)=>a[1].net-b[1].net).slice(0,15);
   document.getElementById('rk1t').textContent='Ranking '+ml+' เพิ่มขึ้นสุทธิ รายโครงการ Top15 (บาท)';
   document.getElementById('rk2t').textContent='Ranking '+ml+' ลดลงสุทธิ รายโครงการ Top15 (บาท)';
+  const czs=CZ.size?' · แสดงเฉพาะ: '+[...CZ].map(k=>CZSYM[k]+CZLAB[k].replace(' (สัญญาเดิม)','')).join(', '):'';
+  const note=(id,isUp)=>{const el=document.getElementById(id);if(!el)return;let n=0,a=0;E.forEach(([,x])=>{if(isUp?x.net>0:x.net<0){n+=isUp?x.N[0]+x.U[0]:x.D[0]+x.X[0];a+=x.net}});
+    el.style.display='';el.innerHTML=(isUp?'▲ <b>หนี้เพิ่มสุทธิ</b>':'▼ <b>หนี้ลดสุทธิ</b>')+' ('+ml+') = หนี้เดือนนี้ − เดือนก่อน แยกตามโครงการ รวม'+(isUp?'สัญญาใหม่ + หนี้เพิ่ม':'หนี้ลด + ปิดสัญญา')+' · โครงการที่'+(isUp?'เพิ่ม':'ลด')+'สุทธิรวม <b>'+sgn(a)+' บาท</b> / '+n.toLocaleString()+' ราย'+czs+'<br>👆 กดแท่งโครงการเพื่อกรองตารางด้านล่าง';};
+  note('rk1n',true);note('rk2n',false);
   const draw=(id,list,isUp)=>{
     const el=document.getElementById(id);if(!el)return;
     RKN[id]=list.map(e=>e[0]);
@@ -313,7 +318,7 @@ function mkNetRanks(){
       const x=e[1],v=x.net,w=Math.max(Math.abs(v)/mx*100,8),nm=String(e[0]).replace(/&/g,'&amp;').replace(/</g,'&lt;');
       const col=isUp?`hsl(${350+Math.round(30*(n>1?i/(n-1):0))},78%,${52+Math.round(12*(n>1?i/(n-1):0))}%)`:`hsl(${145-Math.round(10*(n>1?i/(n-1):0))},62%,${38+Math.round(14*(n>1?i/(n-1):0))}%)`;
       const cnt=isUp?x.N[0]+x.U[0]:x.D[0]+x.X[0];
-      const sub=['N','U','D','X'].filter(k=>x[k][0]>0).map(k=>`<span class="rk-s" style="--c:${CZCOL[k]}">${CZLAB[k].replace(' (สัญญาเดิม)','')} ${x[k][0].toLocaleString()} ราย ${sgn(x[k][1])}</span>`).join('');
+      const sub=['N','U','D','X'].filter(k=>x[k][0]>0).map(k=>`<span class="rk-s" style="--c:${CZCOL[k]}">${CZSYM[k]} ${CZLAB[k].replace(' (สัญญาเดิม)','')} ${x[k][0].toLocaleString()} ราย ${sgn(x[k][1])}</span>`).join('');
       return `<div class="rk-row clk${DS.pj===e[0]?' sel':''}" onclick="rkPick('${id}',${i})"><div class="rk-n">${i+1}</div><div class="rk-tr"><div class="rk-bar" style="width:${w}%;background:${col}"></div><span class="rk-nm" title="${nm}">${nm}</span></div><div class="rk-v">${sgn(v)}<span class="rk-c">${cnt.toLocaleString()} ราย</span></div><div class="rk-sub">${sub}</div></div>`;
     }).join('');
   };
@@ -343,7 +348,7 @@ function mkC(id,type,data,opts){
 // ===== DEBT =====
 const TRC=['#e11d48','#ea580c','#16a34a','#0284c7','#7c3aed','#db2777','#0d9488','#2563eb','#c026d3','#4d7c0f','#dc2626','#9333ea'];
 let TRL=[],SCM='',TRS=new Set(),TRX=false,STS=new Set(),STL=[],CZ=new Set(),CZM='pc',RKN={};
-const CZK=['N','U','E','D','X'],CZLAB={N:'สัญญาใหม่',U:'หนี้เพิ่ม (สัญญาเดิม)',E:'หนี้เท่าเดิม',D:'หนี้ลด (สัญญาเดิม)',X:'ปิดสัญญา'},CZCOL={N:'#ea580c',U:'#e11d48',E:'#2563eb',D:'#16a34a',X:'#7c3aed'};
+const CZK=['N','U','E','D','X'],CZLAB={N:'สัญญาใหม่',U:'หนี้เพิ่ม (สัญญาเดิม)',E:'หนี้เท่าเดิม',D:'หนี้ลด (สัญญาเดิม)',X:'ปิดสัญญา'},CZCOL={N:'#9f1239',U:'#ef4444',E:'#64748b',D:'#22c55e',X:'#15803d'},CZSYM={N:'★',U:'▲',E:'＝',D:'▼',X:'✕'};
 function czOf(r,m){if(r[D.ch]==='N')return 'N';if(r[D.ch]==='X')return 'X';const d=m==='kc'?r[D.kc]-r[D.kp]:r[D.pc]-r[D.pp];return d>0?'U':d<0?'D':'E';}
 function czAmt(r,m){return m==='kc'?r[D.kc]-r[D.kp]:r[D.pc]-r[D.pp];}
 function sgn(v){return (v>0?'+':v<0?'−':'')+fmt(Math.abs(v));}
@@ -521,8 +526,7 @@ function renderDebt(){
       DFcz.forEach(r=>{const k=czOf(r,CZM),x=g[k];x.n++;x.a+=czAmt(r,CZM);});
       const net=CZK.reduce((s,k)=>s+g[k].a,0);
       const mb=(m,t)=>`<button class="${CZM===m?'act':''}" onclick="setCzM('${m}')">${t}</button>`;
-      czEl.innerHTML=`<div class="trz-h">สาเหตุการเปลี่ยนแปลงหนี้ (เดือนนี้ เทียบ เดือนก่อน) <small>เลือกได้หลายกลุ่ม · สุทธิ ${sgn(net)} บาท</small>${mb('pc','หนี้ค้างรวม')}${mb('kc','หนี้ตัวชี้วัด')}<button onclick="allCz()">เลือกทั้งหมด</button><button onclick="clrCz()">ล้างที่เลือก${CZ.size?' ('+CZ.size+')':''}</button></div><div class="trz-b">`+
-        CZK.map(k=>`<button class="trc${CZ.has(k)?' on':CZ.size?' dim':''}${g[k].n===0&&!CZ.has(k)?' z':''}" style="--c:${CZCOL[k]}" onclick="togCz('${k}')">${CZ.has(k)?'✓ ':''}${CZLAB[k]} <b>${g[k].n.toLocaleString()} ราย</b> <span class="cza">${sgn(g[k].a)} บาท</span></button>`).join('')+'</div>';
+      czEl.innerHTML=`<div class="trz-h">สาเหตุการเปลี่ยนแปลงหนี้ (เดือนนี้ เทียบ เดือนก่อน) <small>เลือกได้หลายกลุ่ม · สุทธิ ${sgn(net)} บาท</small>${mb('pc','หนี้ค้างรวม')}${mb('kc','หนี้ตัวชี้วัด')}<button onclick="allCz()">เลือกทั้งหมด</button><button onclick="clrCz()">ล้างที่เลือก${CZ.size?' ('+CZ.size+')':''}</button></div><div class="czn">💡 สุทธิ = หนี้เดือนนี้ − หนี้เดือนก่อน (<b>${CZM==='kc'?'หนี้ตัวชี้วัด':'หนี้ค้างรวม'}</b>) · <span class="up">▲ สีแดง = หนี้เพิ่ม</span> · <span class="dn">▼ สีเขียว = หนี้ลด</span> · กดเลือกเพื่อกรองตาราง/การ์ด/ranking</div><div class="czw">`+((t,ks,cl)=>`<div class="czg ${cl}"><div class="czgh">${t} <b>${sgn(ks.reduce((s,k)=>s+g[k].a,0))} บาท · ${ks.reduce((s,k)=>s+g[k].n,0).toLocaleString()} ราย</b></div><div class="czgb">${ks.map((k=>`<button class="trc${CZ.has(k)?' on':CZ.size?' dim':''}${g[k].n===0&&!CZ.has(k)?' z':''}" style="--c:${CZCOL[k]}" onclick="togCz('${k}')">${CZ.has(k)?'✓ ':''}<span class="czs">${CZSYM[k]}</span> ${CZLAB[k]} <b>${g[k].n.toLocaleString()} ราย</b> <span class="cza">${sgn(g[k].a)} บาท</span></button>`)).join('')}</div></div>`)('▲ ฝั่งหนี้เพิ่ม',['N','U'],'up')+((t,ks,cl)=>`<div class="czg ${cl}"><div class="czgh">${t} <b>${sgn(ks.reduce((s,k)=>s+g[k].a,0))} บาท · ${ks.reduce((s,k)=>s+g[k].n,0).toLocaleString()} ราย</b></div><div class="czgb">${ks.map((k=>`<button class="trc${CZ.has(k)?' on':CZ.size?' dim':''}${g[k].n===0&&!CZ.has(k)?' z':''}" style="--c:${CZCOL[k]}" onclick="togCz('${k}')">${CZ.has(k)?'✓ ':''}<span class="czs">${CZSYM[k]}</span> ${CZLAB[k]} <b>${g[k].n.toLocaleString()} ราย</b> <span class="cza">${sgn(g[k].a)} บาท</span></button>`)).join('')}</div></div>`)('＝ ไม่เปลี่ยน',['E'],'eq')+((t,ks,cl)=>`<div class="czg ${cl}"><div class="czgh">${t} <b>${sgn(ks.reduce((s,k)=>s+g[k].a,0))} บาท · ${ks.reduce((s,k)=>s+g[k].n,0).toLocaleString()} ราย</b></div><div class="czgb">${ks.map((k=>`<button class="trc${CZ.has(k)?' on':CZ.size?' dim':''}${g[k].n===0&&!CZ.has(k)?' z':''}" style="--c:${CZCOL[k]}" onclick="togCz('${k}')">${CZ.has(k)?'✓ ':''}<span class="czs">${CZSYM[k]}</span> ${CZLAB[k]} <b>${g[k].n.toLocaleString()} ราย</b> <span class="cza">${sgn(g[k].a)} บาท</span></button>`)).join('')}</div></div>`)('▼ ฝั่งหนี้ลด',['D','X'],'dn')+'</div>';
       czEl.style.display='';
     }else{czEl.style.display='none';czEl.innerHTML='';}
   }
@@ -627,6 +631,7 @@ function renderDebt(){
   const t15p=Object.entries(pm).sort((a,b)=>(ip?b[1].pp:b[1].pc)-(ip?a[1].pp:a[1].pc)).slice(0,15);
   const t15k=Object.entries(pm).filter(e=>(ip?e[1].kp:e[1].kc)>0).sort((a,b)=>(ip?b[1].kp:b[1].kc)-(ip?a[1].kp:a[1].kc)).slice(0,15);
   if(!ic){
+  ['rk1n','rk2n'].forEach(i=>{const e=document.getElementById(i);if(e)e.style.display='none'});
   mkRank('ch-rk1',t15p.map(e=>e[0]),t15p.map(e=>ip?e[1].pp:e[1].pc),t15p.map(e=>e[1].n),t15p.map(e=>e[0]));
   mkRank('ch-rk2',t15k.map(e=>e[0]),t15k.map(e=>ip?e[1].kp:e[1].kc),t15k.map(e=>e[1].nk),t15k.map(e=>e[0]));
   document.getElementById('rk1t').textContent='Ranking หนี้รวม รายโครงการ Top15 (บาท)';document.getElementById('rk2t').textContent='Ranking หนี้ตัวชี้วัด รายโครงการ Top15 (บาท)';
@@ -695,7 +700,7 @@ function renderDDet(d,ip,ic){
       const dp2=r[D.pc]-r[D.pp],dk2=r[D.kc]-r[D.kp];
       tds+='<td class="r">'+(r[D.ip]>0?r[D.ip]:'—')+'</td>'+'<td class="r">'+(r[D.ic]>0?r[D.ic]:'—')+'</td>'+'<td class="r">'+(r[D.pp]>0?fmt(r[D.pp]):'—')+'</td>'+'<td class="r">'+(r[D.pc]>0?fmt(r[D.pc]):'—')+'</td>'+'<td class="'+(dp2>0?'cup':dp2<0?'cdn':'')+' r">'+(dp2!==0?(dp2>0?'▲':'▼')+fmt(Math.abs(dp2)):'—')+'</td>'+'<td class="'+(r[D.kp]>0?'kvc':'kvz')+' r">'+(r[D.kp]>0?fmt(r[D.kp]):'—')+'</td>'+'<td class="'+(r[D.kc]>0?'kvc':'kvz')+' r">'+(r[D.kc]>0?fmt(r[D.kc]):'—')+'</td>'+'<td class="'+(dk2>0?'cup':dk2<0?'cdn':'')+' r">'+(dk2!==0?(dk2>0?'▲':'▼')+fmt(Math.abs(dk2)):'—')+'</td>';
     }
-    if(ic){const z=czOf(r,CZM);tds+='<td><span class="pl c'+z+'">'+CZLAB[z].replace(' (สัญญาเดิม)','')+'</span></td>';}
+    if(ic){const z=czOf(r,CZM);tds+='<td><span class="pl c'+z+'">'+CZSYM[z]+' '+CZLAB[z].replace(' (สัญญาเดิม)','')+'</span></td>';}
     return`<tr>${tds}</tr>`;
   });
   if(d.length>500)rows.push(`<tr><td colspan="20" style="text-align:center;padding:8px;color:var(--g400);font-size:12px">แสดง 500/${d.length.toLocaleString()} รายการ — ใช้ filter เพื่อดูข้อมูลเพิ่มเติม</td></tr>`);
