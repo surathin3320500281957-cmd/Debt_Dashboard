@@ -3,6 +3,11 @@ import sys
 X=sys.argv[1]  # path to the new Dashboard .xlsx
 rd=lambda s:pd.read_excel(X,s,dtype={'CUST_CODE':str,'HOUSE_NO_STD':str,'HOUSE_NO_ACT':str,'PROJ':str,'CONTRACT_TYPE_CODE':str}).fillna({}) 
 c,p,f,pr=[rd(s) for s in ['เดือนนี้','เดือนก่อน','ฟ้องปีก่อน','โครงการ']]
+# source sheets may contain exact duplicate rows (same contract repeated by the extract) -> drop them, then require CUST_CODE unique
+for _n,_d in (('เดือนนี้',c),('เดือนก่อน',p)):
+    print('dup rows dropped',_n,int(_d.duplicated().sum()))
+c=c.drop_duplicates().reset_index(drop=True);p=p.drop_duplicates().reset_index(drop=True)
+assert c.CUST_CODE.is_unique and p.CUST_CODE.is_unique,'CUST_CODE not unique after dropping identical rows'
 pr=pr.drop_duplicates('PROJ_CODE').set_index('PROJ_CODE')
 sued=set(f.CUST_CODE)
 TP={'20':'เช่าซื้อ','50':'เช่า','70':'เช่าจัดประโยชน์','80':'เช่าซื้อ-คบส.'}
