@@ -146,6 +146,16 @@ body{font-family:var(--font);font-size:15px;background:#eef2f7;color:var(--g800)
 .tbl thead tr,.stbl thead tr{background:var(--th)}
 .tbl th,.stbl th{padding:11px 12px;text-align:left;font-size:13px;font-weight:700;color:var(--thc);border-bottom:2px solid #1a3a5e;white-space:nowrap;position:sticky;top:0;z-index:2;background:var(--th)}
 .tbl th.r,.stbl th.r{text-align:right}
+/* pastel alternating header colours */
+.tbl th,.stbl th{color:#1e293b;border-bottom:3px solid #fff;border-right:1px solid rgba(255,255,255,.7)}
+.tbl th:nth-child(6n+1),.stbl th:nth-child(6n+1){background:#bfe9ff}
+.tbl th:nth-child(6n+2),.stbl th:nth-child(6n+2){background:#d9ccff}
+.tbl th:nth-child(6n+3),.stbl th:nth-child(6n+3){background:#bff3d6}
+.tbl th:nth-child(6n+4),.stbl th:nth-child(6n+4){background:#ffd9ec}
+.tbl th:nth-child(6n+5),.stbl th:nth-child(6n+5){background:#fff0b3}
+.tbl th:nth-child(6n+6),.stbl th:nth-child(6n+6){background:#ffd8bd}
+.tbl thead tr,.stbl thead tr{background:#fff}
+.rfh:hover{background:#c4b5fd!important;color:#4c1d95}.rfi{color:#6d28d9}
 .tbl td,.stbl td{padding:10px 12px;border-bottom:1px solid var(--g100);color:var(--g800);white-space:nowrap;font-size:14px}
 .tbl td.r,.stbl td.r{text-align:right}
 .tbl tr:hover td,.stbl tr:hover td{background:#f0f5ff}
