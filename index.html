@@ -971,6 +971,7 @@ function _groupKey(r,view,g){
 }
 
 const _GBS=['dept','branch','project','status','contract_type','range'];
+const _lim=(a,d)=>a._exp?(a.limit?Math.min(Math.max(+a.limit,1),5000):5000):Math.min(Math.max(+a.limit||d,1),40);
 function _sumBy(a){
   const view=_vw(a.view),f=a.filters||{},wd=a.include_due===true;
   if(wd&&view==='prev')throw new Error('due_price ใช้ได้เฉพาะเดือนนี้ (เดือนก่อนไม่มีข้อมูล due ที่เทียบได้)');
@@ -984,7 +985,7 @@ function _sumBy(a){
     let g=Object.keys(m).map(k=>{const o=_agg(m[k],view,wd);o.name=k;return o;});
     const sb=a.sort_by==='kpi'?'kpi_debt':a.sort_by==='n'?'n':'debt_total';
     g.sort((p,q)=>{const sp=p.n<_MIN_N,sq=q.n<_MIN_N;if(sp!==sq)return sp?1:-1;return (q[sb]-p[sb])||(q.n-p.n);});
-    const lim=Math.min(Math.max(+a.limit||30,1),40);
+    const lim=_lim(a,30);
     out.groups_total=g.length;out.hidden_small_groups=g.filter(x=>x.n<_MIN_N).length;
     out.groups=g.slice(0,lim).map(_guard);out.sorted_by=sb;
   }
@@ -1011,10 +1012,12 @@ function _compare(a){
   let g=Object.values(m).map(fin);
   const sb=a.sort_by==='net_asc'?'net_asc':a.sort_by==='n'?'n':'net_desc';
   g.sort((p,q)=>{const sp=p.n<_MIN_N,sq=q.n<_MIN_N;if(sp!==sq)return sp?1:-1;return sb==='net_asc'?p.net-q.net:sb==='n'?q.n-p.n:q.net-p.net;});
-  const lim=Math.min(Math.max(+a.limit||15,1),40),G=g.slice(0,lim).map(x=>x.n<_MIN_N?{name:x.name,n:x.n,note:_SMALL}:x);
+  const ns={up_groups:0,up_net:0,down_groups:0,down_net:0,flat_groups:0,hidden_small_groups:g.filter(x=>x.n<_MIN_N).length};
+  g.forEach(x=>{if(x.n<_MIN_N)return;if(x.net>0){ns.up_groups++;ns.up_net+=x.net;}else if(x.net<0){ns.down_groups++;ns.down_net+=x.net;}else ns.flat_groups++;});
+  const lim=_lim(a,15),G=g.slice(0,lim).map(x=>x.n<_MIN_N?{name:x.name,n:x.n,note:_SMALL}:x);
   return {metric:metric==='kc'?'หนี้ตัวชี้วัด':'หนี้ค้างรวม',months:CHAT_MONTHS.cur+' เทียบ '+CHAT_MONTHS.prev,filters_applied:f,condition_text:_cond(f,null)||'ไม่มีเงื่อนไข (ทั้งหมด)',
     note:'net = ยอดเดือนนี้ − ยอดเดือนก่อน รวมทั้งสัญญาใหม่ (N) และปิดสัญญา (X); causes: N สัญญาใหม่, U หนี้เพิ่ม(สัญญาเดิม), E เท่าเดิม, D หนี้ลด(สัญญาเดิม), X ปิดสัญญา',
-    total:fin(tot).n<_MIN_N?{n:tot.n,note:_SMALL}:tot,groups_total:g.length,hidden_small_groups:g.filter(x=>x.n<_MIN_N).length,groups:G,sorted_by:sb};
+    total:fin(tot).n<_MIN_N?{n:tot.n,note:_SMALL}:tot,groups_total:g.length,hidden_small_groups:g.filter(x=>x.n<_MIN_N).length,net_summary:ns,net_summary_note:'สรุปทั้งระบบตามกลุ่มที่จัด: กี่กลุ่มเพิ่มขึ้น/ลดลง และผลรวมการเปลี่ยน (ไม่รวมกลุ่มน้อยกว่า 5 ราย) ใช้ตอบ "เพิ่มหรือลด" ภาพรวมเสมอ',groups:G,sorted_by:sb};
 }
 function _transitions(a){
   const f=a.filters||{},only=a.only_changed!==false;
@@ -1023,10 +1026,10 @@ function _transitions(a){
   rows.forEach(r=>{const s0=_nst(r[D.sp]),s1=_nst(r[D.sc]);if(s0!==s1)changed++;if(only&&s0===s1)return;
     if(a.from_status&&_nst(a.from_status)!==s0)return;if(a.to_status&&_nst(a.to_status)!==s1)return;
     const k=s0+'\u0001'+s1;(m[k]=m[k]||{from:_lbl(s0),to:_lbl(s1),n:0,debt_prev:0,debt_now:0});const o=m[k];o.n++;o.debt_prev+=_num(r[D.pp]);o.debt_now+=_num(r[D.pc]);});
-  let g=Object.values(m).sort((p,q)=>q.n-p.n);const lim=Math.min(Math.max(+a.limit||30,1),40);
+  let g=Object.values(m).sort((p,q)=>q.n-p.n);const lim=_lim(a,30);
   const G=g.slice(0,lim).map(o=>o.n<_MIN_N?{from:o.from,to:o.to,n:o.n,note:_SMALL}:{from:o.from,to:o.to,n:o.n,debt_prev:Math.round(o.debt_prev),debt_now:Math.round(o.debt_now)});
   return {months:CHAT_MONTHS.prev+' → '+CHAT_MONTHS.cur,filters_applied:f,note:'เฉพาะสัญญาที่มีทั้งสองเดือน (ไม่รวมสัญญาใหม่และปิดสัญญา); debt = หนี้ค้างรวม',
-    contracts_in_both_months:rows.length,changed_status:changed,unchanged_status:rows.length-changed,pairs_total:g.length,pairs:G};
+    contracts_in_both_months:rows.length,changed_status:changed,unchanged_status:rows.length-changed,pairs_total:g.length,all_pairs_total:{n:g.reduce((s,o)=>s+o.n,0),debt_prev:Math.round(g.reduce((s,o)=>s+o.debt_prev,0)),debt_now:Math.round(g.reduce((s,o)=>s+o.debt_now,0))},pairs:G};
 }
 function _info(){
   const cur=_rowsOf('curr'),prv=_rowsOf('prev');
@@ -1046,22 +1049,56 @@ function _info(){
 let chatPendingExp=[];const chatExps={};let _expSeq=0;
 const _GBL={dept:'กอง',branch:'สาขา',project:'โครงการ',status:'สถานะบริหารหนี้',contract_type:'ประเภทสัญญา',range:'ช่วงงวดค้าง'};
 const _bn=_n=>(_n===null||_n===undefined)?'':_n;
+const _SBL={debt_total:'หนี้ค้างรวม',kpi_debt:'หนี้ตัวชี้วัด',n:'จำนวนราย',net_desc:'เพิ่มสุทธิมากสุดก่อน',net_asc:'ลดสุทธิมากสุดก่อน'};
+function _sumNum(list,keys){const s={};keys.forEach(k=>s[k]=0);list.forEach(o=>keys.forEach(k=>{s[k]+=_num(o[k]);}));return s;}
+const _pcs=(a,b)=>b?Math.round(a/b*1000)/10:'';
 function _expTable(kind,a,res){
   if(kind==='sum_by'){
     const gl=_GBL[a.group_by]||'กลุ่ม',wd=a.include_due===true;
+    const keys=['n','debt_total','kpi_debt','n_with_kpi_debt'].concat(wd?['due_total','payable_total','n_without_due']:[]);
     const head=[gl,'จำนวนราย','หนี้ค้างรวม (บาท)','หนี้ตัวชี้วัด (บาท)','จำนวนรายที่มีหนี้ตัวชี้วัด'].concat(wd?['due_price '+CHAT_MONTHS.due+' (บาท)','ยอดต้องจ่ายทั้งหมด (บาท)','รายที่ไม่มีข้อมูล due']:[]).concat(['หมายเหตุ']);
-    const row=o=>[o.name,o.n,_bn(o.debt_total),_bn(o.kpi_debt),_bn(o.n_with_kpi_debt)].concat(wd?[_bn(o.due_total),_bn(o.payable_total),_bn(o.n_without_due)]:[]).concat([o.note||'']);
-    return {head,body:[row(res.total)].concat((res.groups||[]).map(row)),title:'สรุปหนี้ '+res.month+(a.group_by?' แยกตาม'+gl:''),cond:res.condition_text};
+    const mk=(name,o,note)=>[name].concat(keys.map(k=>_bn(o[k]))).concat([note||'']);
+    const body=[];let suffix='';
+    if(!a.group_by){body.push(mk('รวม',res.total,res.total.note));}
+    else{
+      const G=res.groups||[],shown=G.filter(o=>o.n>=_MIN_N),hid=G.length-shown.length,T=res.groups_total,t=res.total,ss=_sumNum(shown,keys),partial=G.length<T;ss.n=G.reduce((x,o)=>x+o.n,0);
+      if(partial){
+        body.push(mk('รวม '+G.length+' '+gl+'ที่แสดง',ss,'= ผลรวมของแถวด้านล่าง'+(hid?' (ไม่รวม '+hid+' กลุ่มที่น้อยกว่า '+_MIN_N+' ราย)':'')));
+        body.push(mk('รวมทั้งหมด ('+T+' '+gl+')',t,''));
+        body.push(['สัดส่วนที่แสดง ÷ ทั้งหมด (%)'].concat(keys.map(k=>_pcs(ss[k],_num(t[k])))).concat(['']));
+        suffix=' ('+G.length+' อันดับแรก จากทั้งหมด '+T+' '+gl+')';
+      }else{
+        body.push(mk('รวม',hid?ss:t,hid?'= ผลรวมของแถวด้านล่าง (ไม่รวมยอดเงินของ '+hid+' กลุ่มที่น้อยกว่า '+_MIN_N+' ราย ซึ่งแสดงเฉพาะจำนวนราย)':'= ผลรวมของแถวด้านล่าง'));
+        if(hid)body.push(mk('รวมทั้งหมด ('+T+' '+gl+' รวมกลุ่มที่ไม่แสดงยอด)',t,''));
+        suffix=' (ทั้งหมด '+T+' '+gl+')';
+      }
+      G.forEach(o=>body.push(o.n<_MIN_N?[o.name,o.n].concat(keys.slice(1).map(()=>'')).concat([o.note||'']):mk(o.name,o,'')));
+    }
+    return {head,body,title:'สรุปหนี้ '+res.month+(a.group_by?' แยกตาม'+gl+suffix:''),cond:res.condition_text+(res.sorted_by?' | เรียงตาม '+(_SBL[res.sorted_by]||res.sorted_by)+' (มากไปน้อย)':'')};
   }
   if(kind==='compare'){
     const gl=_GBL[a.group_by||'dept'];
     const head=[gl,'จำนวนราย','ยอด'+res.metric+' '+CHAT_MONTHS.cur+' (บาท)','ยอด'+res.metric+' '+CHAT_MONTHS.prev+' (บาท)','เปลี่ยนสุทธิ (บาท)','สัญญาใหม่ (ราย)','หนี้เพิ่ม (ราย)','เท่าเดิม (ราย)','หนี้ลด (ราย)','ปิดสัญญา (ราย)','หมายเหตุ'];
+    const sumC=list=>{const s={n:0,now:0,prev:0,net:0,N:0,U:0,E:0,D:0,X:0};list.forEach(o=>{s.n+=o.n;if(o.note)return;s.now+=o.now;s.prev+=o.prev;s.net+=o.net;['N','U','E','D','X'].forEach(c=>s[c]+=o.causes[c].n);});return s;};
+    const rowS=(name,s,note)=>[name,s.n,s.now,s.prev,s.net,s.N,s.U,s.E,s.D,s.X,note||''];
     const row=o=>o.note?[o.name,o.n,'','','','','','','','',o.note]:[o.name,o.n,o.now,o.prev,o.net,o.causes.N.n,o.causes.U.n,o.causes.E.n,o.causes.D.n,o.causes.X.n,''];
-    const t=res.total.note?{name:'รวม',n:res.total.n,note:res.total.note}:Object.assign({name:'รวม'},res.total);
-    return {head,body:[row(t)].concat(res.groups.map(row)),title:'เทียบ '+res.months+' ('+res.metric+') แยกตาม'+gl,cond:res.condition_text};
+    const G=res.groups||[],T=res.groups_total,hid=G.filter(o=>o.note).length,partial=G.length<T,body=[];
+    const t=res.total.note?{n:res.total.n,now:'',prev:'',net:'',N:'',U:'',E:'',D:'',X:''}:{n:res.total.n,now:res.total.now,prev:res.total.prev,net:res.total.net,N:res.total.causes.N.n,U:res.total.causes.U.n,E:res.total.causes.E.n,D:res.total.causes.D.n,X:res.total.causes.X.n};
+    if(partial){body.push(rowS('รวม '+G.length+' '+gl+'ที่แสดง',sumC(G),'= ผลรวมของแถวด้านล่าง'+(hid?' (ไม่รวม '+hid+' กลุ่มที่น้อยกว่า '+_MIN_N+' ราย)':'')));body.push(rowS('รวมทั้งหมด ('+T+' '+gl+')',t,''));}
+    else{body.push(rowS('รวม',hid?sumC(G):t,hid?'= ผลรวมของแถวด้านล่าง (ไม่รวมยอดเงินของ '+hid+' กลุ่มที่น้อยกว่า '+_MIN_N+' ราย)':'= ผลรวมของแถวด้านล่าง'));if(hid)body.push(rowS('รวมทั้งหมด ('+T+' '+gl+' รวมกลุ่มที่ไม่แสดงยอด)',t,''));}
+    const ns=res.net_summary;
+    if(ns){const txt='ภาพรวมทั้งระบบ: '+gl+'ที่หนี้เพิ่มขึ้น '+ns.up_groups+' (รวม +'+ns.up_net.toLocaleString('th-TH')+' บาท) | ลดลง '+ns.down_groups+' (รวม '+ns.down_net.toLocaleString('th-TH')+' บาท) | เท่าเดิม '+ns.flat_groups+(ns.hidden_small_groups?' | ไม่แสดงยอด '+ns.hidden_small_groups+' กลุ่มเล็ก':'');
+      body.push([txt].concat(head.slice(1).map(()=>'')));}
+    G.forEach(o=>body.push(row(o)));
+    return {head,body,title:'เทียบ '+res.months+' ('+res.metric+') แยกตาม'+gl+(partial?' ('+G.length+' อันดับแรก จากทั้งหมด '+T+' '+gl+')':' (ทั้งหมด '+T+' '+gl+')'),cond:res.condition_text+' | เรียงตาม '+(_SBL[res.sorted_by]||res.sorted_by)};
   }
   const head=['สถานะ '+CHAT_MONTHS.prev,'สถานะ '+CHAT_MONTHS.cur,'จำนวนราย','หนี้ค้างรวม '+CHAT_MONTHS.prev+' (บาท)','หนี้ค้างรวม '+CHAT_MONTHS.cur+' (บาท)','หมายเหตุ'];
-  return {head,body:res.pairs.map(o=>[o.from,o.to,o.n,_bn(o.debt_prev),_bn(o.debt_now),o.note||'']),title:'การเปลี่ยนสถานะบริหารหนี้ '+res.months,cond:_cond(res.filters_applied,null)||'ไม่มีเงื่อนไข (ทั้งหมด)'};
+  const P=res.pairs||[],shown=P.filter(o=>o.n>=_MIN_N),ss={n:0,p:0,c:0};shown.forEach(o=>{ss.n+=o.n;ss.p+=_num(o.debt_prev);ss.c+=_num(o.debt_now);});
+  const partial=P.length<res.pairs_total,body=[];
+  if(partial){body.push(['รวม '+P.length+' คู่ที่แสดง','',ss.n,ss.p,ss.c,'= ผลรวมของแถวด้านล่าง']);const at=res.all_pairs_total;body.push(['รวมทั้งหมด ('+res.pairs_total+' คู่)','',at.n,at.debt_prev,at.debt_now,'']);}
+  else body.push(['รวม','',ss.n,ss.p,ss.c,P.length>shown.length?'ไม่รวมคู่ที่น้อยกว่า '+_MIN_N+' ราย (ไม่แสดงยอดเงิน)':'= ผลรวมของแถวด้านล่าง']);
+  P.forEach(o=>body.push([o.from,o.to,o.n,_bn(o.debt_prev),_bn(o.debt_now),o.note||'']));
+  return {head,body,title:'การเปลี่ยนสถานะบริหารหนี้ '+res.months+(partial?' ('+P.length+' คู่แรก จากทั้งหมด '+res.pairs_total+')':' (ทั้งหมด '+res.pairs_total+' คู่)'),cond:_cond(res.filters_applied,null)||'ไม่มีเงื่อนไข (ทั้งหมด)'};
 }
 function _beStamp(){const n=new Date();return n.getDate()+'-'+(n.getMonth()+1)+'-'+(n.getFullYear()+543);}
 function chatDoExport(id,fmt){
@@ -1100,8 +1137,9 @@ const chatTools={
   transitions(a){return _transitions(a);},
   export_table(a){
     const kind=['sum_by','compare','transitions'].includes(a.kind)?a.kind:'sum_by';
-    const res=kind==='sum_by'?_sumBy(a):kind==='compare'?_compare(a):_transitions(a);
-    const T=_expTable(kind,a,res);if(!T.body.length)return {ok:false,message:'ไม่มีรายการตรงเงื่อนไข จึงไม่สร้างไฟล์'};
+    const A=Object.assign({},a,{_exp:true});
+    const res=kind==='sum_by'?_sumBy(A):kind==='compare'?_compare(A):_transitions(A);
+    const T=_expTable(kind,A,res);if(!T.body.length)return {ok:false,message:'ไม่มีรายการตรงเงื่อนไข จึงไม่สร้างไฟล์'};
     const id='e'+(++_expSeq);chatExps[id]={title:T.title,cond:T.cond,head:T.head,body:T.body};chatPendingExp.push(id);
     return {ok:true,kind,rows:T.body.length,condition_text:T.cond,message:'สร้างปุ่มดาวน์โหลด Excel และ PDF (ตารางสรุป ไม่มีรายสัญญา) ให้ผู้ใช้แล้ว ให้บอกเงื่อนไขและจำนวนแถว ไม่ต้องแสดงตารางซ้ำ'};
   }
@@ -1147,7 +1185,8 @@ function chatEsc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt
 function chatFmt(t){
   let h=chatEsc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
   const lines=h.split('\n'),out=[];let inUl=false;
-  lines.forEach(l=>{const m=/^\s*[-*•]\s+(.*)$/.exec(l);
+  lines.forEach(l=>{const hm=/^\s*#{1,6}\s+(.*)$/.exec(l);if(hm){if(inUl){out.push('</ul>');inUl=false;}out.push('<p><b>'+hm[1]+'</b></p>');return;}
+    const m=/^\s*[-*•]\s+(.*)$/.exec(l);
     if(m){if(!inUl){out.push('<ul>');inUl=true;}out.push('<li>'+m[1]+'</li>');}
     else{if(inUl){out.push('</ul>');inUl=false;}out.push(l.trim()?'<p>'+l+'</p>':'');}});
   if(inUl)out.push('</ul>');return out.join('');
@@ -1205,7 +1244,6 @@ function chatBig(){const p=document.getElementById('chatPanel');p.classList.togg
   inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();chatSend(inp.value);}});
   if(window.visualViewport){window.visualViewport.addEventListener('resize',chatLayout);window.visualViewport.addEventListener('scroll',chatLayout);}
 })();
-
 </script>
 </body>
 </html>
