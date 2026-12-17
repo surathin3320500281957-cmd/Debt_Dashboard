@@ -1175,12 +1175,12 @@ function chatDoExport(id,fmt){
     const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=e.head.map(h=>({wch:Math.max(12,Math.min(34,String(h).length+4))}));
     const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'สรุป');XLSX.writeFile(wb,'Debt_'+stamp+'.xlsx');
   }else{
-    const esc=chatEsc,th=e.head.map(h=>'<th>'+esc(h)+'</th>').join('');
+    const esc=chatEsc,nc=e.head.map((h,i)=>e.body.some(r=>typeof r[i]==='number')&&e.body.every(r=>r[i]===''||r[i]==null||typeof r[i]==='number')),th=e.head.map((h,i)=>'<th'+(nc[i]?' class="n"':'')+'>'+esc(h)+'</th>').join('');
     const tr=e.body.map(r=>'<tr>'+r.map(c=>'<td'+(typeof c==='number'?' class="n"':'')+'>'+esc(typeof c==='number'?c.toLocaleString('th-TH'):c)+'</td>').join('')+'</tr>').join('');
     const css='<style>*{box-sizing:border-box;margin:0;padding:0;}@page{size:A4 landscape;margin:8mm;}body{font-family:Tahoma,Arial,sans-serif;font-size:11px;padding:10px;}'+
       '.pdh{background:#1a5fa8;color:#fff;padding:10px 14px;border-radius:6px;margin-bottom:10px;}.pdh h2{font-size:15px;}.pdh p{font-size:11px;opacity:.9;margin-top:2px;}'+
       'table{width:100%;border-collapse:collapse;}thead th{background:#e8f2fc;color:#2d4a6e;padding:5px 6px;text-align:left;font-size:10px;border-bottom:2px solid #bcc5d4;}'+
-      'tbody td{padding:4px 6px;border-bottom:1px solid #eef1f6;vertical-align:top;}td.n{text-align:right;}tbody tr:first-child td{font-weight:700;background:#f7f9fc;}'+
+      'tbody td{padding:4px 6px;border-bottom:1px solid #eef1f6;vertical-align:top;}td.n,thead th.n{text-align:right;}tbody tr:first-child td{font-weight:700;background:#f7f9fc;}'+
       '@media print{.pdh,thead th{-webkit-print-color-adjust:exact;print-color-adjust:exact;}thead{display:table-header-group;}}</style>';
     const html='<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><title>'+esc(e.title)+'</title>'+css+'</head><body><div class="pdh"><h2>📈 บริหารหนี้ — '+esc(e.title)+'</h2><p>เงื่อนไข: '+esc(e.cond)+'</p><p>เดือนนี้ = '+esc(CHAT_MONTHS.cur)+' (ปิดงวดสิ้นเดือน) | Export: '+stamp+'</p></div><table><thead><tr>'+th+'</tr></thead><tbody>'+tr+'</tbody></table><script>setTimeout(function(){window.print()},600);<\/script></body></html>';
     const url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));
