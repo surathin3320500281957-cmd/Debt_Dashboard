@@ -1,6 +1,8 @@
 import pandas as pd,json,gzip,base64,re,re as _re,collections
 import sys
 X=sys.argv[1]  # path to the new Dashboard .xlsx
+IN_HTML=sys.argv[2] if len(sys.argv)>2 else 'index.html'      # index.html เดิม (ที่จะใส่ข้อมูลใหม่)
+OUT_HTML=sys.argv[3] if len(sys.argv)>3 else 'index_new.html'  # ไฟล์ผลลัพธ์
 rd=lambda s:pd.read_excel(X,s,dtype={'CUST_CODE':str,'HOUSE_NO_STD':str,'HOUSE_NO_ACT':str,'PROJ':str,'CONTRACT_TYPE_CODE':str}).fillna({}) 
 c,p,f,pr=[rd(s) for s in ['เดือนนี้','เดือนก่อน','ฟ้องปีก่อน','โครงการ']]
 # source sheets may contain exact duplicate rows (same contract repeated by the extract) -> drop them, then require CUST_CODE unique
@@ -48,3 +50,45 @@ print('rows',len(DR),dict(cnt),'curr view',cnt['B']+cnt['N'],'prev view',cnt['B'
 print('ALL curr',sum(r[12] for r in DR),'sheet',round(c.ALL_PRICE.sum()),'| ALL prev',sum(r[13] for r in DR),'sheet',round(p.ALL_PRICE.sum()))
 print('ind curr',sum(r[14] for r in DR),'prev',sum(r[15] for r in DR),'prev sheet by rule',round(sum(ind(r) for _,r in p.iterrows())))
 print('X rows debt',sum(r[13] for r in DR if r[20]=='X'),'N rows debt',sum(r[12] for r in DR if r[20]=='N'))
+
+# ====== ใส่ข้อมูลใหม่ + เดือน/วันที่จาก sheet "อธิบาย" ลงใน index.html ======
+def norm_th(v):
+    """'พ.ย.2569' -> 'พ.ย. 2569', '17 ธ.ค.2569' -> '17 ธ.ค. 2569'"""
+    v=re.sub(r'\s+',' ',S(v))
+    return re.sub(r'(\.)\s*(\d{4})$',r'\1 \2',v)
+try:
+    ex=pd.read_excel(X,'อธิบาย',header=None,dtype=str)
+    # แถว 1 = หัวคอลัมน์ (เดือนนี้ / เดือนก่อน / เดือน DUE / วันที่ UPDATE) แถว 2 = ค่า — หาตามชื่อหัวคอลัมน์
+    hdr=[S(x) for x in ex.iloc[0].tolist()]
+    def cell(name):
+        for i,h in enumerate(hdr):
+            if h.replace(' ','').upper()==name.replace(' ','').upper(): return norm_th(ex.iloc[1,i])
+        return ''
+    M_CUR,M_PREV,M_DUE,UPD=cell('เดือนนี้'),cell('เดือนก่อน'),cell('เดือนDUE'),cell('วันที่UPDATE')
+    assert M_CUR and M_PREV and M_DUE and UPD,('อ่านค่าจาก sheet อธิบาย ไม่ครบ',M_CUR,M_PREV,M_DUE,UPD)
+    print('อธิบาย: เดือนนี้',M_CUR,'| เดือนก่อน',M_PREV,'| due',M_DUE,'| วันที่ UPDATE',UPD)
+except Exception as e:
+    print('⚠️ อ่าน sheet "อธิบาย" ไม่สำเร็จ ->',e,'(จะไม่แก้ป้ายเดือน/วันที่ในหน้า)');M_CUR=M_PREV=M_DUE=UPD=''
+
+h=open(IN_HTML,encoding='utf-8').read()
+blob=base64.b64encode(gzip.compress(json.dumps(DR,ensure_ascii=False,separators=(',',':')).encode('utf-8'),9,mtime=0)).decode()
+assert len(re.findall(r'const DB64="[^"]*"',h))==1
+h=re.sub(r'const DB64="[^"]*"',lambda m:'const DB64="'+blob+'"',h,count=1)
+if M_CUR:
+    # ตัวแปรเดือนที่แชทบอทและหน้าเว็บใช้
+    h,n=re.subn(r"const CHAT_MONTHS=\{[^}]*\};","const CHAT_MONTHS={cur:'%s',prev:'%s',due:'%s'};"%(M_CUR,M_PREV,M_DUE),h,count=1);assert n==1
+    # ป้ายหัวหน้า: เดือนนี้ + วันที่อัปเดตข้อมูล
+    new_badges='<span class="hbg" id="hbMonth">%s</span><span class="hbg" id="hbDate">ข้อมูล ณ %s</span>'%(M_CUR,UPD)
+    h,n=re.subn(r'<span class="hbg" id="hbMonth">[^<]*</span><span class="hbg" id="hbDate">[^<]*</span>',new_badges,h,count=1)
+    if n==0:
+        h,n=re.subn(r'(<span class="hbg">[\d,]+ รายการ</span>)<span class="hbg">[^<]*</span>',lambda m:m.group(1)+new_badges,h,count=1);assert n==1,'ไม่พบป้ายเดือนที่หัวหน้า'
+    # คอมเมนต์อธิบายความหมาย (ไม่กระทบการทำงาน)
+    h=re.sub(r'เดือนนี้ = [^\n(]*\(ปิดงวดสิ้นเดือน\), เดือนก่อน = [^;\n]*;','เดือนนี้ = %s (ปิดงวดสิ้นเดือน), เดือนก่อน = %s;'%(M_CUR,M_PREV),h,count=1)
+    h=re.sub(r'due_price = ยอดตั้งหนี้ [^\n(]*\(เดือนยังไม่จบ\)','due_price = ยอดตั้งหนี้ %s (เดือนยังไม่จบ)'%M_DUE,h,count=1)
+# ส่งชื่อเดือนไปให้ Apps Script ใช้ใน prompt (ไม่ต้องแก้ GS ทุกเดือน)
+if 'contents:chatHist,months:CHAT_MONTHS' not in h:
+    old="body:JSON.stringify({pw:chatPw,contents:chatHist})"
+    assert h.count(old)==1
+    h=h.replace(old,"body:JSON.stringify({pw:chatPw,contents:chatHist,months:CHAT_MONTHS})")
+open(OUT_HTML,'w',encoding='utf-8').write(h)
+print('เขียนไฟล์',OUT_HTML,len(h),'ตัวอักษร  DB64',len(blob))
