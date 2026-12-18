@@ -200,6 +200,12 @@ td.kps{color:var(--am);font-weight:700}
 .bxz-h button{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:6px 14px;font:600 13.5px var(--font);cursor:pointer;color:var(--g800)}
 .bxz-s{font-size:13px;color:var(--g600);margin:6px 0 0;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
 .bxz-s .lg{display:inline-flex;align-items:center;gap:5px;font-weight:600}
+
+.bxz-s .tpl{flex:1 0 100%;font-weight:700;color:#2f3fb0;margin-top:4px}
+.bxz-s button.lg{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:999px;background:#fff;border:2px solid #cbd5e1;font:600 14px var(--font);color:var(--g800);-webkit-tap-highlight-color:transparent;transition:opacity .12s}
+.bxz-s button.lg.on{color:#fff;font-weight:800;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.bxz.tphs .bxz-s button.lg:not(.on){opacity:.5}
+.bxz-s button.tpx{all:unset;cursor:pointer;padding:6px 12px;border-radius:999px;background:#334155;color:#fff;font:700 13px var(--font)}
 .bxdot{width:10px;height:10px;border-radius:3px;display:inline-block;flex-shrink:0}
 .bxd{display:flex;gap:12px;margin-top:12px}
 .bxd-l{flex:0 0 66px;border-radius:18px;color:#fff;font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px 4px}
@@ -279,7 +285,7 @@ td.kps{color:var(--am);font-weight:700}
     </div>
     <div class="fsep"></div>
     <label>ประเภท:</label>
-    <select id="f-type" onchange="applyF()"><option value="">ทั้งหมด</option><option>เช่า</option><option>เช่าซื้อ</option><option>เช่าจัดประโยชน์</option><option value="เช่าซื้อ-คบส.">เช่าซื้อ คบส.</option></select>
+    <select id="f-type" onchange="tpFromSel()"><option value="">ทั้งหมด</option><option>เช่า</option><option>เช่าซื้อ</option><option>เช่าจัดประโยชน์</option><option value="เช่าซื้อ-คบส.">เช่าซื้อ คบส.</option></select>
     <label>กอง:</label>
     <select id="f-div" onchange="applyF()"><option value="">ทั้งหมด</option></select>
     <label>สาขา:</label>
@@ -339,7 +345,7 @@ const DB64="H4sIAAAAAAAC/+y97Y4lyXEl+CpE/yKBms5wM3M3t5+Sfg6wLzDYdxkKBJarFX9NDxds
 let DFb=[];
 let DR=[],DF=[],DFc=[],DFs=[],DFst=[],DFcz=[],DFrg=[],RGS=new Set(),RF={},DFp=[],DV='curr',DS={st:'',br:'',pj:'',rng:'',plan:''};
 let CH={},sortKPI=false;
-let BRS=new Set(),MM='pc'/* ตายตัว: เรียง/แท่งสีตามหนี้ค้างรวม */,BRL=[],LDV=null;
+let TPS=new Set(),BRS=new Set(),MM='pc'/* ตายตัว: เรียง/แท่งสีตามหนี้ค้างรวม */,BRL=[],LDV=null;
 const C={bl:'#1a5fa8',tl:'#0d7a60',am:'#b86e00',rd:'#b92c2c',gn:'#1a6e3e',pu:'#5c3dab',co:'#c45030',gr:'#6a7788'};
 const SC=[C.bl,C.tl,C.am,C.pu,C.gn,C.co,C.rd,C.gr,'#c4a020','#7a3f6e','#2d7d9a'];
 // DEBT fields: [0=type,1=div,2=br,3=pj,4=plan,5=hs,6=sc,7=sp,8=rc,9=rp,10=ic,11=ip,12=pc,13=pp,14=kc,15=kp,16=tc,17=tp,18=dc,19=dp,20=pf]
@@ -476,7 +482,7 @@ function applyF(){
     if(bsel){while(bsel.options.length>1)bsel.remove(1);fb.forEach(b=>bsel.add(new Option(b,b)));}
     if(dv){BRS=new Set([...BRS].filter(b=>fb.includes(b)));if(DS.br&&!fb.includes(DS.br))DS.br='';}
   }
-  brSync();
+  brSync();tpSync();
   const pass=(r,skip)=>{
     if(DV==='curr'&&r[D.ch]==='X')return false;
     if(DV==='prev'&&r[D.ch]==='N')return false;
@@ -485,7 +491,7 @@ function applyF(){
     if(skip!=='rg'&&RGS.size&&!RGS.has(vRNG(r)||'—'))return false;
     if(skip!=='cz'&&CZ.size&&!CZ.has(czOf(r,CZM)))return false;
     if(skip!=='sc'&&(SCM||TRS.size)){if(r[D.ch]!=='B')return false;const cg=r[D.sc]!==r[D.sp];if(SCM==='chg'&&!cg)return false;if(SCM==='same'&&cg)return false;if(TRS.size){let ok=false;for(const i of TRS){const t=TRL[i];if(t&&r[D.sp]===t.sp&&r[D.sc]===t.sc){ok=true;break;}}if(!ok)return false;}}
-    if(tp&&r[D.tp]!==tp)return false;
+    if(TPS.size&&!TPS.has(r[D.tp]))return false;
     if(dv&&r[D.dv]!==dv)return false;
     if(skip!=='brs'&&BRS.size&&!BRS.has(r[D.br]))return false;
     if(pj&&r[D.pj]!==pj)return false;
@@ -518,7 +524,7 @@ function resetF(){
       el.value='';
     }
   });
-  DS={st:'',br:'',pj:'',rng:'',plan:''};SCM='';TRS=new Set();STS=new Set();CZ=new Set();RGS=new Set();RF={};BRS=new Set();LDV=null;applyF();
+  DS={st:'',br:'',pj:'',rng:'',plan:''};SCM='';TRS=new Set();STS=new Set();CZ=new Set();RGS=new Set();RF={};BRS=new Set();TPS=new Set();LDV=null;applyF();
 }
 function toggleSK(){
   sortKPI=!sortKPI;
@@ -570,6 +576,7 @@ function rkPick(id,i){const n=(RKN[id]||[])[i];if(n===undefined)return;DS.pj=(DS
 function clrF(kind){
   if(kind==='cz'){CZ=new Set();applyF();return;}
   if(kind==='f-br'){BRS=new Set();applyF();return;}
+  if(kind==='f-type'){TPS=new Set();applyF();return;}
   if(kind.indexOf('rf:')===0){delete RF[kind.slice(3)];applyF();return;}
   if(kind==='rgs'){RGS=new Set();applyF();return;}
   if(kind==='sts'){STS=new Set();applyF();return;}
@@ -590,7 +597,7 @@ function bdg(){
       chips.push({label:label+': '+cl(txt,id==='f-sc'?60:20),clear:id,cls:cls});
     }
   };
-  addSel('f-type','ประเภท','fc-type');
+  if(TPS.size>1)chips.push({label:'ประเภทสัญญา ('+TPS.size+'): '+[...TPS].map(k=>TPL[k]||k).join(', '),clear:'f-type',cls:'fc-type'});else addSel('f-type','ประเภท','fc-type');
   addSel('f-div','กอง','fc-div');
   addSel('f-br','สาขา','fc-br');
   addSel('f-pj','โครงการ','fc-pj');
@@ -754,6 +761,16 @@ const MML={n:'จำนวนราย',pc:'หนี้ค้างรวม',k
 const TPK=['เช่าซื้อ','เช่า','เช่าจัดประโยชน์','เช่าซื้อ-คบส.'],TPL={'เช่าซื้อ-คบส.':'เช่าซื้อ คบส.'};
 const TPC={'เช่าซื้อ':'#2563eb','เช่า':'#0d9488','เช่าจัดประโยชน์':'#d97706','เช่าซื้อ-คบส.':'#9333ea'};
 const DVC=[['#3346c7','#eef1fd'],['#3f7a52','#edf6f0'],['#b4532a','#fbf0ea'],['#7c3aed','#f3eefe'],['#0e7490','#e8f6f9']];
+function tpSync(){
+  const el=document.getElementById('f-type');if(!el)return;
+  const mo=el.querySelector('option[data-multi]');if(mo)mo.remove();
+  if(!TPS.size){el.value='';return;}
+  if(TPS.size===1){el.value=[...TPS][0];return;}
+  const o=new Option('เลือก '+TPS.size+' ประเภท','__multi');o.dataset.multi='1';o.hidden=true;el.add(o);el.value='__multi';
+}
+function tpFromSel(){const v=document.getElementById('f-type').value;if(v==='__multi')return;TPS=v?new Set([v]):new Set();applyF();}
+function togTp(i){const k=TPK[i];if(k===undefined)return;if(TPS.has(k))TPS.delete(k);else TPS.add(k);applyF();}
+function clrTp(){TPS=new Set();applyF();}
 function brSync(){
   const el=document.getElementById('f-br');if(!el)return;
   const mo=el.querySelector('option[data-multi]');if(mo)mo.remove();
@@ -805,9 +822,11 @@ function renderBx(ip,ic){
     html+='</div></div>';
   });
   const vw=ic?'เดือนนี้ (▲▼ เทียบเดือนก่อน)':ip?'เดือนก่อน':'เดือนนี้';
-  el.innerHTML='<div class="bxz-h">🏢 สาขา × ประเภทสัญญา <button onclick="clrBr()">ล้างที่เลือก'+(BRS.size?' ('+BRS.size+')':'')+'</button></div>'+
+  el.classList.toggle('tphs',TPS.size>0);el.innerHTML='<div class="bxz-h">🏢 สาขา × ประเภทสัญญา <button onclick="clrBr()">ล้างที่เลือก'+(BRS.size?' ('+BRS.size+')':'')+'</button></div>'+
     '<div class="bxz-s"><span>กดการ์ดเพื่อเลือกสาขา (เลือกได้หลายสาขา) · ตัวเลข '+vw+' · แท่งสีแบ่งตาม<b>'+MML[MM]+'</b></span>'+
-    TPK.map(k=>'<span class="lg"><span class="bxdot" style="background:'+TPC[k]+'"></span>'+(TPL[k]||k)+'</span>').join('')+'</div>'+html;
+    '<span class="tpl">ประเภทสัญญา (กดเลือกได้หลายประเภท · กรองทั้ง Dashboard):</span>'+
+    TPK.map((k,i)=>{const on=TPS.has(k);return '<button type="button" class="lg tpb'+(on?' on':'')+'" style="'+(on?'background:'+TPC[k]+';border-color:'+TPC[k]+';':'')+'" onclick="togTp('+i+')"><span class="bxdot" style="background:'+(on?'rgba(255,255,255,.92)':TPC[k])+'"></span>'+(on?'✓ ':'')+(TPL[k]||k)+'</button>';}).join('')+
+    (TPS.size?'<button type="button" class="tpx" onclick="clrTp()">ล้างประเภท</button>':'')+'</div>'+html;
 }
 
 function renderDSum(d,ip,ic){
