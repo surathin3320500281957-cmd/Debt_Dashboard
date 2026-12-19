@@ -87,6 +87,19 @@ body{font-family:var(--font);font-size:15px;background:#eef2f7;color:var(--g800)
 .trz-h{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:10px;font-weight:700;font-size:16px}
 .trz-h small{font-weight:400;color:var(--g400);font-size:13px}
 .trz-h button{border:1px solid #cbd5e1;background:#f8fafc;border-radius:999px;padding:6px 14px;font:inherit;font-size:14px;cursor:pointer}
+
+/* ── โซนพับเก็บ/คลี่ออก (บริหารหนี้) ── */
+.zbar{display:flex;gap:8px;margin:0 0 10px;justify-content:flex-end}
+.zbar button{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:6px 14px;font:600 13.5px var(--font);cursor:pointer;color:var(--g800)}
+.trz.zn{border-left:6px solid var(--zc)}
+.trz.zn>.trz-h{cursor:pointer;background:var(--zt);margin:-14px -16px 10px -10px;padding:12px 16px 12px 14px;border-radius:0 12px 0 0;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.trz.zn .zt{all:unset;cursor:pointer;flex:0 0 auto;width:28px;height:28px;border-radius:50%;background:var(--zc);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:15px;font-weight:800}
+.trz.zn .zsum{margin-left:auto;font-size:13.5px;font-weight:700;color:var(--zc)}
+.trz.zn .zsum.on{background:var(--zc);color:#fff;border-radius:999px;padding:3px 12px}
+.trz.zn.zc>*:not(.trz-h){display:none}
+.trz.zn.zc>.trz-h{margin-bottom:-14px;border-radius:0 12px 12px 0}
+.trz.zn.zc>.trz-h button:not(.zt){display:none}
+.trz.zn.zc>.trz-h small{display:none}
 .trz-b{display:flex;flex-wrap:wrap;gap:8px}
 .trc{--c:#0284c7;border:3px solid transparent;background:var(--c);color:#fff;border-radius:999px;padding:8px 14px;font:inherit;font-size:15px;font-weight:600;cursor:pointer;display:inline-flex;gap:8px;align-items:center;box-shadow:0 2px 6px rgba(0,0,0,.18)}
 .trc b{background:#fff;color:var(--c);border-radius:999px;padding:1px 10px;font-size:14px}
@@ -306,6 +319,7 @@ td.kps{color:var(--am);font-weight:700}
   </div>
   <div class="fbdg2" id="d-bdg"></div>
   <div class="kg" id="d-kpi"></div>
+  <div class="zbar" id="zbar" style="display:none"></div>
   <div class="trz" id="d-cz" style="display:none"></div>
   <div class="kg chg" id="d-chs" style="display:none"></div>
   <div class="trz" id="d-rgz" style="display:none"></div>
@@ -702,6 +716,7 @@ function renderDebt(){
       stzEl.style.display='';
     }else{stzEl.style.display='none';stzEl.innerHTML='';}
   }
+  zoneDeco();
 
   // PIE status
 
@@ -771,6 +786,37 @@ function tpSync(){
 function tpFromSel(){const v=document.getElementById('f-type').value;if(v==='__multi')return;TPS=v?new Set([v]):new Set();applyF();}
 function togTp(i){const k=TPK[i];if(k===undefined)return;if(TPS.has(k))TPS.delete(k);else TPS.add(k);applyF();}
 function clrTp(){TPS=new Set();applyF();}
+
+/* ── พับ/คลี่โซนบริหารหนี้: เปิดหน้าใหม่ = พับไว้ก่อน หลังจากนั้นตามที่ผู้ใช้กด ── */
+const ZN={'d-cz':['#e11d48','#fff1f3'],'d-rgz':['#4f46e5','#eef0ff'],'d-trz':['#0369a1','#e8f4fb'],'d-stz':['#0d9488','#e6f6f4']};
+const ZS={};
+function zCol(id){return ZS[id]!==false;}
+function zTog(id){ZS[id]=!zCol(id);zoneDeco();}
+function zAll(c){Object.keys(ZN).forEach(id=>{ZS[id]=c;});zoneDeco();}
+function zoneDeco(){
+  let vis=0;
+  Object.keys(ZN).forEach(id=>{
+    const el=document.getElementById(id);if(!el||el.style.display==='none')return;
+    const hd=el.querySelector('.trz-h');if(!hd)return;vis++;
+    el.classList.add('zn');el.style.setProperty('--zc',ZN[id][0]);el.style.setProperty('--zt',ZN[id][1]);
+    const c=zCol(id);el.classList.toggle('zc',c);
+    if(!hd.querySelector('.zt')){
+      const b=document.createElement('button');b.type='button';b.className='zt';hd.insertBefore(b,hd.firstChild);
+      const s=document.createElement('span');s.className='zsum';hd.appendChild(s);
+      hd.addEventListener('click',e=>{if(e.target.closest('button:not(.zt)'))return;zTog(id);});
+    }
+    hd.querySelector('.zt').textContent=c?'▸':'▾';
+    const n=id==='d-cz'?CZ.size:id==='d-rgz'?RGS.size:id==='d-trz'?TRS.size:STS.size;
+    const s=hd.querySelector('.zsum');
+    s.className='zsum'+(n?' on':'');
+    s.textContent=n?('เลือกอยู่ '+n+' รายการ'):(c?'แตะเพื่อกางดู':'');
+  });
+  const zb=document.getElementById('zbar');
+  if(zb){
+    zb.style.display=vis?'':'none';
+    if(vis&&!zb.firstChild)zb.innerHTML='<button type="button" onclick="zAll(true)">▸ พับทั้งหมด</button><button type="button" onclick="zAll(false)">▾ กางทั้งหมด</button>';
+  }
+}
 function brSync(){
   const el=document.getElementById('f-br');if(!el)return;
   const mo=el.querySelector('option[data-multi]');if(mo)mo.remove();
